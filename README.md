@@ -1,46 +1,57 @@
-# Modelo de Scoring de Riesgo Crediticio
+# Credit Risk Scoring Model
 
-Modelo de clasificación binaria en Python para predecir la probabilidad de impago (`loan_status`) en solicitudes de crédito, ajustado para priorizar la detección de morosos frente a la precisión global.
+Binary classification model in Python to predict the probability of loan default (`loan_status`) in credit applications, tuned to prioritize catching defaulters over overall accuracy.
 
-## Contexto y criterio de negocio
+## Business Context & Criteria
+In credit lending, the cost of approving a loan for a client who will default (false positive) is significantly higher than the opportunity cost of rejecting a creditworthy client (false negative). For this reason, the goal of the project is not to maximize overall accuracy, but to increase **recall** on the positive class (default) to reduce default losses.
 
-En concesión de crédito, el coste de aprobar un préstamo a un cliente que no va a pagar (falso positivo) es muy superior al coste de oportunidad de rechazar a un cliente solvente (falso negativo). Por eso, el objetivo del proyecto no es maximizar el *accuracy*, sino aumentar el *recall* sobre la clase positiva (impago) para reducir las pérdidas por morosidad.
+## What the Code Does
+- **Data Cleaning (`creditscoring.py`):** The original dataset (`credit_risk_dataset.csv`) contains 32,581 records and 12 variables. Records with null values in `person_emp_length` and `loan_int_rate` (~10% of the total) are removed to avoid introducing noise through artificial imputation, and erroneous values are filtered out (ages > 100 years and employment length > 60 years). The clean dataset contains 28,632 records.
+- **Preprocessing:** One-hot encoding (`get_dummies` with `drop_first=True`) for categorical variables, an 80/20 train/test split, and standardization with `StandardScaler` fitted strictly on the training set.
+- **Modeling & Tuning:**
+  1. **Logistic Regression (baseline):** 87.00% overall accuracy, with a default recall of 0.56 (550 defaulters slip through on the test set).
+  2. **Random Forest:** Increases overall accuracy to 93.03% and recall to 72%, reducing approved defaulters to 342.
+  3. **Random Forest + GridSearchCV (`scoring="recall"`):** Hyperparameter tuning (`n_estimators`, `max_depth`, `min_samples_split`, `class_weight`) that further reduces undetected defaults to 290 in exchange for being more conservative with approvals.
+- **Key Risk Drivers:** The model identifies the loan-to-income ratio (`loan_percent_income`), interest rate (`loan_int_rate`), annual income (`person_income`), loan grade (`loan_grade`), and home ownership status (`person_home_ownership`) as the main risk factors.
+- **Interface (`app.py`):** Streamlit prototype to simulate loan applications and evaluate a client's debt level.
 
-## Qué hace el código
+## Results & Visualizations
 
-* **Limpieza de datos (`creditscoring.py`):** El dataset original (`credit_risk_dataset.csv`) cuenta con 32.581 registros y 12 variables. Se eliminan los registros con valores nulos en `person_emp_length` y `loan_int_rate` (~10 % del total) para no introducir ruido mediante imputaciones artificiales, además de filtrar valores erróneos (edades > 100 años y antigüedad laboral > 60 años). El conjunto limpio queda en 28.632 expedientes.
-* **Preprocesamiento:** Codificación *one-hot* (`get_dummies` con `drop_first=True`) para variables categóricas, partición 80/20 (*train/test*) y estandarización con `StandardScaler` ajustada únicamente sobre *train*.
-* **Modelado y ajuste:**
-  1. **Regresión Logística (baseline):** 87,00 % de precisión global, pero con un *recall* de 0,56 en impagos (se cuelan 550 morosos en test).
-  2. **Random Forest:** Sube la precisión global al 93,03 % y el *recall* al 72 %, reduciendo los morosos aprobados a 342.
-  3. **Random Forest + GridSearchCV (`scoring="recall"`):** Ajuste de hiperparámetros (`n_estimators`, `max_depth`, `min_samples_split`, `class_weight`) que reduce los impagos no detectados hasta 290 a cambio de ser más conservador con las aprobaciones.
-* **Variables con mayor peso:** El modelo identifica como factores principales de riesgo la ratio préstamo/ingresos (`loan_percent_income`), el tipo de interés (`loan_int_rate`), los ingresos anuales (`person_income`), el grado del préstamo (`loan_grade`) y el régimen de vivienda (`person_home_ownership`).
-* **Interfaz (`app.py`):** Prototipo en Streamlit para simular solicitudes y evaluar el nivel de endeudamiento del cliente.
+### Model Comparison (Accuracy, Recall & Approved Defaulters)
+![Model Comparison](1_comparativa_modelos.png)
 
-## Estructura del repositorio
+### Confusion Matrix (Final Tuned Model)
+![Confusion Matrix](2_matriz_confusion.png)
 
+### Top 7 Risk Drivers
+![Top Risk Drivers](3_variables_riesgo.png)
+
+## Repository Structure
 ```text
-├── app.py                     # Interfaz web en Streamlit
-├── creditscoring.py           # Limpieza, entrenamiento, validación y exportación
-├── credit_risk_dataset.csv    # Dataset original
-├── modelo_riesgo_rf.pkl       # Modelo Random Forest entrenado
-├── escalador_datos.pkl        # StandardScaler ajustado
-└── requirements.txt           # Dependencias del proyecto
-
-
-## Cómo ejecutarlo
-
-1. Instalar las librerías necesarias:
-```bash
-pip install -r requirements.txt
+├── app.py                     # Streamlit web interface
+├── creditscoring.py           # Cleaning, training, validation, and export
+├── credit_risk_dataset.csv    # Original dataset
+├── modelo_riesgo_rf.pkl       # Trained Random Forest model
+├── escalador_datos.pkl        # Fitted StandardScaler
+├── 1_comparativa_modelos.png  # Model comparison chart
+├── 2_matriz_confusion.png     # Final model confusion matrix
+├── 3_variables_riesgo.png     # Feature importance chart
+└── requirements.txt           # Project dependencies
 ```
 
-2. Ejecutar el entrenamiento y generar los archivos `.pkl` y las gráficas:
-```bash
-python creditscoring.py
-```
+## How to Run
 
-3. Lanzar la aplicación en local:
-```bash
-streamlit run app.py
-```
+1. Install the required dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+2. Run the training script to generate the `.pkl` files and plots:
+   ```bash
+   python creditscoring.py
+   ```
+
+3. Launch the app locally:
+   ```bash
+   streamlit run app.py
+   ```
